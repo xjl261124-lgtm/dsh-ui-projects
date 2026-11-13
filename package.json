@@ -11,7 +11,8 @@
     "./client": {
       "default": "./lib/client.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
   },
   "dsh": {
     "bundle": {
@@ -27,6 +28,7 @@
   "files": [
     "lib",
     "docs",
+    "icon.svg",
     "cordis.patch.yml",
     "install.ps1",
     "README.md",
