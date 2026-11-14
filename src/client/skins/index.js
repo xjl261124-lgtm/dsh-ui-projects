@@ -24,10 +24,22 @@
  * shell's frozen modules, so a load-time `require` of anything outside that table makes the whole plugin
  * fail to load.
  */
-const manifest = require('./glass/manifest.js')
+const glassManifest = require('./glass/manifest.js')
 const { createLiquidGlass } = require('./glass/skin.js')
 const { installOverlay, removeOverlay } = require('./glass/overlay.js')
 
+const signalManifest = require('./signal/manifest.js')
+const { createSignal } = require('./signal/skin.js')
+
 module.exports = {
-  BUILT_IN_PROJECTS: [{ manifest, create: createLiquidGlass, installOverlay, removeOverlay }],
+  BUILT_IN_PROJECTS: [
+    { manifest: glassManifest, create: createLiquidGlass, installOverlay, removeOverlay },
+    /*
+     * Signal — a skin with no overlay: `create` alone, because `apply` inserts both of its sheets
+     * through the runtime and there is nothing this project puts into the document that it has to
+     * take out again. `installOverlay` is omitted rather than passed as a no-op, so a reader can
+     * tell the two apart at a glance.
+     */
+    { manifest: signalManifest, create: createSignal },
+  ],
 }

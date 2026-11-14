@@ -1,0 +1,207 @@
+/*
+ * Signal — the sheet, the seam, and the shape.
+ *
+ * ## What this file may contain
+ *
+ * Appearance only. Every declaration below is one of: a custom property holding a colour or a
+ * length, `background-*`, `border-radius`, or `box-shadow`. There is no `display`, no
+ * `width`/`height`, no `margin`, no `padding`, no `overflow`, no `position` on anybody's element,
+ * no `z-index`, and no `!important` anywhere in the file.
+ *
+ * ## The three kinds of selector, and nothing else
+ *
+ *   1. `body …` / `body[data-ds-dark-theme]` / `body[data-ui-perf='…']` — scoped by the runtime to
+ *      the project marker, so they exist exactly while this project is on.
+ *   2. `:is([role='dialog'], …)` — WAI-ARIA. A published interface, not somebody's markup.
+ *   3. This project's own vocabulary: `--sg-*`, plus the runtime's `data-ui-skin-column` marker.
+ *
+ * The one partial class match (`[class*='_bubble']`) is a suffix the shipped stylesheet authors by
+ * hand — the hash is the prefix, the suffix is the name — the same anchor Glass uses.
+ *
+ * ## The material, in one paragraph
+ *
+ * A drawing, not a surface. The page is squared paper: a 12px minor grid and a 48px major one, in
+ * the ink's own colour at low alpha. Every surface is a near-opaque vellum with a 1px line around
+ * it, and there is no shadow in the file at all — depth is expressed by framing something twice,
+ * the way a detail is called out on a drawing. Corners are square, because a drawing has no corners
+ * to round.
+ *
+ * ## The two dependencies this file has on the host
+ *
+ * `markColumns()`, because the seam between the sidebar and the sheet is drawn on the runtime's own
+ * `data-ui-skin-column` marker. And the first paint: the sheet and its grid live on `body`, so the
+ * subset the host inlines has to be derived from BOTH sheets in `apply` order — the derivation is
+ * the framework maintainer's half.
+ */
+
+/* ── the sheet ────────────────────────────────────────────────────────────── */
+/*
+ * THE GRID IS THE MATERIAL'S SIGNATURE and it is painted here, on the body, because the frame and the
+ * columns are `transparent` (see `tokens.css`). Four gradient layers: horizontal and vertical at each
+ * of two pitches. Both start at 0, so every major line lands exactly on a minor one.
+ *
+ * The pitches are authored as `background-size` rather than baked into the gradients, so a demoted
+ * device can change the density without a second copy of the drawing.
+ */
+body {
+  background-color: var(--sg-sheet);
+  background-image:
+    linear-gradient(var(--sg-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sg-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--sg-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sg-grid-minor) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+}
+
+/* ── the seam between the margin and the sheet ────────────────────────────── */
+/*
+ * THE SEAM IS THE ONE STRUCTURAL LINE, and it is drawn with an inset shadow rather than a border: a
+ * border would add a pixel to a grid column, and this layout is a grid whose columns already share
+ * the viewport. The shipped sidebar declares a half-pixel `border-right` of its own, which sits just
+ * outside this line at a lighter weight — the two read as one drawn edge.
+ *
+ * `:has(+ [data-ui-skin-column])` asks "is there another column to my right", which is the question
+ * that matters: the frame carries a third child (the right rail) that stays unmarked because it
+ * collapses to zero width, so `:not(:last-child)` would draw a line down the window's right edge.
+ *
+ * `markColumns()` is what puts the marker on the real columns; without that call this rule matches
+ * nothing, which is why `skin.js` asks for it.
+ */
+body :is([data-ui-skin-column]):has(+ [data-ui-skin-column]) {
+  box-shadow: inset -1px 0 0 var(--sg-line-strong);
+}
+
+/* ── the shape ────────────────────────────────────────────────────────────── */
+/*
+ * ONE RADIUS, AND IT IS ZERO. A drawing has square corners; a single value on every surface that
+ * publishes a hook is what keeps the language consistent instead of "mostly square".
+ *
+ * `:is()` RATHER THAN `:where()`, measured rather than preferred: the shipped settings panel writes
+ * its own radius as one class on an ancestor and one on the panel, at (0,2,0). A `:where()` rule
+ * contributes nothing after the marker and loses outright, so the radius would be discarded and
+ * nothing would report it. Read through the scoper this rule is (0,2,1) — one level above that.
+ */
+body :is([role='dialog'], [role='menu'], [role='listbox'], [data-install-registry='true'], [data-composer-card]) {
+  border-radius: var(--sg-radius);
+}
+
+/*
+ * THE CONTROLS FOLLOW THE SAME RULE, and they are the reason the material reads as one drawing
+ * rather than as a squared-off frame with pill-shaped buttons inside it. `<button>` and the three
+ * text fields are element selectors — public markup, not somebody's class — and the radius is the
+ * only thing this touches.
+ *
+ * NO `!important`: the rule wins on specificity, which is the honest way to win.
+ */
+body :is(button, input, textarea, select) {
+  border-radius: var(--sg-radius);
+}
+
+/*
+ * And the project card itself, plus the three pieces inside it that would otherwise stay round: the
+ * preview frame, the plate drawn inside it, and the tags. All four carry a radius in this
+ * repository's own panel stylesheet (`src/client/styles/core.css`) — 14px, 12px, 10px and 999px —
+ * and they are AUTHORED classes rather than build hashes, so restyling them is restyling this
+ * package's own interface rather than reaching into somebody else's markup.
+ *
+ * THE SWITCH IS LEFT ROUND on purpose: a toggle's shape carries its affordance, and a square track
+ * reads as a progress bar.
+ */
+body :is(.uip-card, .uip-badge, .uip-preview, .uip-previewGlass) {
+  border-radius: var(--sg-radius);
+}
+
+/* ── a region called out on the drawing ───────────────────────────────────── */
+/*
+ * THE READER'S OWN MESSAGE IS A FRAMED REGION, not a bubble: the fill is a wash of the ink (from the
+ * token) and this rule draws the frame. The way a detail is circled on a drawing is a closed line
+ * around it, and nothing else.
+ *
+ * AN INSET SHADOW, NOT A BORDER: the element is an inline block whose height is set by its text, and
+ * a border would grow the box by two pixels on every side. `inset 0 0 0 1px` paints the same line
+ * inside the padding box, so nothing moves.
+ */
+body :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering']) [class*='_bubble'] {
+  border-radius: var(--sg-radius);
+  box-shadow: inset 0 0 0 1px var(--sg-line-strong);
+}
+
+/* ── the drop zone drawn inside the composer ─────────────────────────────── */
+/*
+ * The empty composer draws its "pick a workspace" affordance as a dashed outline on its own
+ * `::after`, at a 28px radius — the one round thing left inside a square frame. It is reached
+ * through the card's public `data-composer-card` hook, the same one the frame above uses; only the
+ * corner changes, so the affordance still reads as a drop zone.
+ */
+body :is([data-composer-card])::after {
+  border-radius: var(--sg-radius);
+}
+
+/* ── the effect tier the device can afford ────────────────────────────────── */
+/*
+ * `perfLevel` on a manifest declares what a project was DESIGNED for; the runtime compares the
+ * heaviest declaration among the active projects against the device and writes the lower of the two
+ * as `data-ui-perf` on the body.
+ *
+ * THE LADDER IS THE GRID'S DENSITY, because it is the only thing here that costs anything: four
+ * painted gradient layers at 12px and 48px. A demoted device does not lose the material — the sheet
+ * and its lines stay, they simply get coarser, which is what a cheaper plotter would produce.
+ *
+ *   high    the designed sheet: 12px minor, 48px major, and a floating panel framed twice.
+ *   medium  the same sheet at 24px / 96px, and the outer band of the frame cut by a pixel.
+ *   low     the major grid only, at 96px, and a single 1px frame everywhere.
+ *
+ * AUTHORED AS `body[…]` because the scoper merges the marker into a `body` compound; the same
+ * attribute written on `html` would compile to something that matches nothing.
+ */
+body[data-ui-perf='medium'] {
+  --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 4px var(--sg-line-faint);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+body[data-ui-perf='low'] {
+  --sg-frame: 0 0 0 1px var(--sg-line-strong);
+  background-image:
+    linear-gradient(var(--sg-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sg-grid-major) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px;
+}
+
+/* ── narrow viewports ─────────────────────────────────────────────────────── */
+/*
+ * A phone gets the same drawing at a coarser pitch: 12px of grid at arm's length is a texture rather
+ * than a measurement, and the outer band of the frame is 3px instead of 5 so a floating panel does
+ * not lose any more of a small screen to its own frame.
+ */
+@media (max-width: 768px) {
+  body {
+    --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 3px var(--sg-line-faint);
+    background-size: 48px 48px, 48px 48px, 16px 16px, 16px 16px;
+  }
+}
+
+/* ── the modes where the platform owns the picture ────────────────────────── */
+/*
+ * FORCED COLOURS: the platform replaces the palette and draws no author shadow, so the frame would
+ * be a black band around a system-coloured block. It goes; the 1px line stays, because that mode
+ * re-colours `border-*` and keeps it meaningful.
+ *
+ * The value is `0 0 0 1px transparent` rather than `none`, because these tokens are COMPOSED
+ * (`--dsw-elevation-prominent` is the frame, and `soft`/`panel` are a single line) and a `none` in a
+ * shadow list invalidates the whole declaration.
+ */
+@media (forced-colors: active) {
+  body {
+    --sg-frame: 0 0 0 1px transparent;
+  }
+}
+
+/*
+ * MORE CONTRAST: `tokens.css` has already taken the lines to 66–100%, which is what raises the
+ * separation; the outer band is a soft edge that competes with the line doing that job, so it goes.
+ */
+@media (prefers-contrast: more) {
+  body {
+    --sg-frame: 0 0 0 1px var(--sg-line-strong);
+  }
+}

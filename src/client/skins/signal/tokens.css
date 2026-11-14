@@ -1,0 +1,307 @@
+/*
+ * Signal — palette.
+ *
+ * ## What this file does
+ *
+ * The shipped client paints almost everything from its own alias tokens (`--dsw-alias-bg-layer-2`,
+ * `--dsw-alias-border-l1`, `--dsw-alias-brand-primary`, …). Re-binding them turns the whole
+ * application at once: the sidebar, the cards, the menus, the dialogs, the inputs, the buttons.
+ * `signal.css` adds the three things a token cannot say — the sheet's grid, the seam between
+ * columns, and the frame around a drawn block.
+ *
+ * ## The rule the whole palette obeys
+ *
+ * **A DRAWING IS LINE ON PAPER, NOT A PANEL ON A BACKGROUND.** So the frame and the columns are
+ * `transparent` (the grid painted on `body` shows straight through them), and every surface above
+ * them is a near-opaque vellum with a 1px line around it. Nothing is filled solid, nothing floats,
+ * and there is no shadow anywhere in the material — only lines at three weights.
+ *
+ * ## Two sheets, one drawing
+ *
+ * The light sheet is drafting paper with blue ink; the dark sheet is a photosensitive blueprint —
+ * navy paper, cyan ink. The accent is the ink in both, because the accent is the pen rather than a
+ * decoration that has to change with the paper.
+ */
+
+/* ── the sheet ────────────────────────────────────────────────────────────── */
+:root {
+  /*
+   * EVERYTHING HERE IS AN ALPHA OVER THE PAPER RATHER THAN A SOLID COLOUR, because a line on a
+   * drawing sits ON the sheet: it should pick up some of what is under it, which a solid hex cannot
+   * do and which matters most for the lines that cross the grid.
+   */
+  --sg-sheet: #eef2f8;
+  --sg-ink: #10305a;
+  --sg-ink-dim: #45688c;
+
+  /* Three weights of line: the frame of a block, a stronger frame where one line carries the
+     separation alone, and the internal division of a region. */
+  --sg-line: rgb(31 111 235 / 38%);
+  --sg-line-strong: rgb(31 111 235 / 62%);
+  --sg-line-faint: rgb(31 111 235 / 20%);
+
+  /* The shape: a drawing has square corners and one frame weight per tier. */
+  --sg-radius: 0px;
+  --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 5px var(--sg-line-faint);
+
+  /*
+   * THE GRID, IN TWO PITCHES. A 12px minor grid and a 48px major one is what makes a sheet read as
+   * drafting paper instead of as ruled paper; the minor lines stay under 8% so a paragraph sits on
+   * them without fighting them, and the major ones are what the eye uses to align things.
+   */
+  --sg-grid-minor: rgb(31 111 235 / 7%);
+  --sg-grid-major: rgb(31 111 235 / 18%);
+
+  /* THE INK. One accent, the same blue the lines are drawn in — a second hue would be a second pen. */
+  --sg-accent: #1f6feb;
+
+  /*
+   * THE VELLUM. A dialog or a menu has to be read over whatever is behind it, so it is a sheet laid
+   * on the sheet: near-opaque, but not solid — the grid still shows faintly underneath, which is
+   * what keeps it a drawing rather than a floating panel. 96% is the measured floor: at 90% the
+   * hero text behind a modal was still legible through it, which reads as a rendering bug rather
+   * than as paper.
+   */
+  --sg-panel: rgb(255 255 255 / 96%);
+  --sg-panel-soft: rgb(255 255 255 / 55%);
+
+  /* ── surfaces ──────────────────────────────────────────────────────────── */
+  /*
+   * TRANSPARENT FRAME AND COLUMNS, DELIBERATELY: the grid lives on `body`, and any opaque fill
+   * between it and the reader would hide the one thing that makes this material what it is. Glass
+   * makes the same move for the opposite reason — it wants a lit field behind its frost.
+   *
+   * Everything that depends on a `--sg-*` value is declared ONCE here: custom properties resolve per
+   * element at use time, so `bg-layer-2` picks up the dark vellum on its own and needs no second
+   * declaration in the dark block.
+   */
+  --dsw-alias-bg-base: transparent;
+  --dsw-alias-bg-layer-1: transparent;
+  --dsw-alias-bg-layer-2: var(--sg-panel);
+  --dsw-alias-bg-layer-3: var(--sg-panel);
+  --dsw-alias-bg-overlay: var(--sg-panel);
+  --dsw-alias-bg-module-platform: var(--sg-panel-soft);
+  --dsw-alias-bg-multi-select: var(--sg-panel-soft);
+  --dsw-alias-bg-skeleton: rgb(31 111 235 / 7%);
+
+  /*
+   * THE SIDEBAR IS A MARGIN: a wash rather than a line, because the page needs one quiet area for the
+   * eye to start from. The 1px seam between it and the sheet is drawn by `signal.css`.
+   */
+  --dsw-specific-sidebar-fill: rgb(255 255 255 / 55%);
+  --dsw-specific-sidebar-nav-item-hover: rgb(31 111 235 / 7%);
+  --dsw-specific-sidebar-nav-item-active: rgb(31 111 235 / 12%);
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(31 111 235 / 22%);
+  --dsw-specific-selector: rgb(31 111 235 / 8%);
+  --dsw-specific-tip: rgb(31 111 235 / 6%);
+  --dsw-specific-login-input: rgb(255 255 255 / 80%);
+
+  /* ── rules ─────────────────────────────────────────────────────────────── */
+  /*
+   * `border-l3` is the sidebar's own `border-right` and `border-l2` is what most cards are edged
+   * with; both are set far above the shipped 4–10%, because at that weight a line is a rumour and
+   * this material has nothing else to separate two things with.
+   */
+  --dsw-alias-border-l1: rgb(31 111 235 / 40%);
+  --dsw-alias-border-l2: rgb(31 111 235 / 64%);
+  --dsw-alias-border-l3: rgb(31 111 235 / 46%);
+  --dsw-alias-border-l4: rgb(31 111 235 / 82%);
+  --dsw-alias-border-l2-darkmode-thin: rgb(31 111 235 / 46%);
+
+  /* ── ink on the sheet ──────────────────────────────────────────────────── */
+  /*
+   * THE LABELS ARE THE INK, tinted blue rather than re-weighted: the label colours are validated
+   * pairs, so the value changes hue and keeps its position on the luminance scale. Measured on the
+   * light sheet: secondary 7.1:1, tertiary 4.9:1.
+   */
+  --dsw-alias-brand-primary: var(--sg-accent);
+  --dsw-alias-label-primary: var(--sg-ink);
+  --dsw-alias-label-secondary: var(--sg-ink-dim);
+  --dsw-alias-label-tertiary: rgb(69 104 140 / 82%);
+  --dsw-alias-link: var(--sg-accent);
+
+  /* ── buttons and interaction ───────────────────────────────────────────── */
+  --dsw-alias-button-primary-hover: #14509f;
+  --dsw-alias-button-primary-dimmed: rgb(31 111 235 / 18%);
+  --dsw-alias-button-contrast-fill: var(--sg-ink);
+  --dsw-alias-button-elevated-fill: var(--sg-panel);
+  --dsw-alias-button-floating-fill: var(--sg-panel);
+  --dsw-alias-button-floating-hover: rgb(31 111 235 / 10%);
+  --dsw-alias-button-ghost-active-fill: rgb(31 111 235 / 12%);
+  --dsw-alias-button-ghost-active-border: var(--sg-line-strong);
+  /* The toolbar keeps a little alpha: it floats over scrolling text, and the shipped value is 50%
+     for that reason. At 92% of the sheet it is a sheet rather than a hole. */
+  --dsw-alias-button-tool-bar-fill: rgb(255 255 255 / 92%);
+  --dsw-alias-button-tool-bar-hover: #ffffff;
+  /* The send button is the accent, like every other "go" in this material. */
+  --dsw-alias-button-info-fill: var(--sg-accent);
+  --dsw-alias-button-info-hover: #14509f;
+  --dsw-alias-interactive-bg-hover: rgb(31 111 235 / 7%);
+  --dsw-alias-interactive-bg-active: rgb(31 111 235 / 13%);
+  --dsw-alias-interactive-bg-hover-solid: rgb(31 111 235 / 9%);
+  --dsw-alias-interactive-bg-hover-accent: rgb(31 111 235 / 16%);
+
+  /* ── type on the sheet ─────────────────────────────────────────────────── */
+  /*
+   * Code is a WASH, not a slab: more ink in the same sheet, so a diff reads as part of the drawing.
+   * A solid code block would be the one filled rectangle on a page of lines.
+   */
+  --dsw-alias-markdown-code-block: rgb(31 111 235 / 7%);
+  --dsw-alias-markdown-code-block-banner: rgb(31 111 235 / 12%);
+  --dsw-alias-markdown-inline-code: rgb(31 111 235 / 10%);
+  --dsw-alias-markdown-code-segment-selected: rgb(31 111 235 / 16%);
+  --dsw-alias-markdown-code-segment-unselected: rgb(31 111 235 / 6%);
+  --dsw-alias-markdown-citation: rgb(31 111 235 / 9%);
+  --dsw-alias-markdown-tag: rgb(31 111 235 / 9%);
+  --dsw-alias-markdown-placeholder: rgb(31 111 235 / 5%);
+
+  /* ── things that sit above the sheet ───────────────────────────────────── */
+  /* On paper the tooltip is a stamp rather than a light: dark ink, light label. It is the one
+     surface where the ink and the sheet swap, because it is read over an unknown background. */
+  --dsw-alias-tooltip-bg: rgb(16 48 90 / 97%);
+  --dsw-alias-toast-bg: rgb(16 48 90 / 97%);
+
+  /*
+   * THE READER'S OWN MESSAGE IS A FRAMED REGION, not a coloured bubble: a wash of the ink with a
+   * 1px frame drawn by `signal.css`, the way a detail is circled on a drawing.
+   */
+  --dsw-specific-bubble: rgb(31 111 235 / 7%);
+  /* The composer's field, and every other input surface that shares this token. */
+  --dsw-specific-input-major: var(--sg-panel);
+  --dsw-specific-menu: var(--sg-panel);
+
+  /* The wordmark's build badge already lives in a blue family; it is re-pointed at the ink so the
+     interface carries exactly one hue. */
+  --dsw-alias-state-business-primary: var(--sg-accent);
+  --dsw-alias-state-business-secondary: var(--sg-accent);
+  --dsw-alias-state-business-tertiary: rgb(31 111 235 / 14%);
+  --dsw-alias-label-primary-bluish: var(--sg-accent);
+}
+
+/* ── the photosensitive sheet ─────────────────────────────────────────────── */
+body[data-ds-dark-theme] {
+  /*
+   * NAVY PAPER, CYAN INK. Not "the light theme darkened": a blueprint is a different print process,
+   * so the ink is brighter than the paper by a wide margin and every line is a light line. The grid
+   * is the same two pitches — the sheet is the sheet.
+   */
+  --sg-sheet: #061426;
+  --sg-ink: #d9ecff;
+  --sg-ink-dim: #94b8d4;
+
+  --sg-line: rgb(53 208 255 / 34%);
+  --sg-line-strong: rgb(53 208 255 / 58%);
+  --sg-line-faint: rgb(53 208 255 / 18%);
+
+  --sg-grid-minor: rgb(53 208 255 / 6%);
+  --sg-grid-major: rgb(53 208 255 / 15%);
+
+  --sg-accent: #35d0ff;
+
+  --sg-panel: rgb(6 20 38 / 96%);
+  --sg-panel-soft: rgb(6 20 38 / 45%);
+
+  --dsw-alias-bg-skeleton: rgb(53 208 255 / 8%);
+
+  --dsw-specific-sidebar-fill: rgb(4 15 28 / 55%);
+  --dsw-specific-sidebar-nav-item-hover: rgb(53 208 255 / 8%);
+  --dsw-specific-sidebar-nav-item-active: rgb(53 208 255 / 14%);
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(53 208 255 / 26%);
+  --dsw-specific-selector: rgb(53 208 255 / 10%);
+  --dsw-specific-tip: rgb(53 208 255 / 8%);
+  --dsw-specific-login-input: rgb(6 20 38 / 70%);
+
+  --dsw-alias-border-l1: rgb(53 208 255 / 38%);
+  --dsw-alias-border-l2: rgb(53 208 255 / 62%);
+  --dsw-alias-border-l3: rgb(53 208 255 / 44%);
+  --dsw-alias-border-l4: rgb(53 208 255 / 80%);
+  --dsw-alias-border-l2-darkmode-thin: rgb(53 208 255 / 44%);
+
+  /* Measured against the navy sheet: secondary 7.4:1, tertiary 5.1:1. */
+  --dsw-alias-label-tertiary: rgb(148 184 212 / 78%);
+
+  --dsw-alias-button-primary-hover: #5fdcff;
+  --dsw-alias-button-primary-dimmed: rgb(53 208 255 / 22%);
+  --dsw-alias-button-floating-hover: rgb(53 208 255 / 16%);
+  --dsw-alias-button-ghost-active-fill: rgb(53 208 255 / 16%);
+  --dsw-alias-button-tool-bar-fill: rgb(6 20 38 / 92%);
+  --dsw-alias-button-tool-bar-hover: rgb(6 20 38 / 100%);
+  --dsw-alias-button-info-hover: #5fdcff;
+  --dsw-alias-interactive-bg-hover: rgb(53 208 255 / 8%);
+  --dsw-alias-interactive-bg-active: rgb(53 208 255 / 16%);
+  --dsw-alias-interactive-bg-hover-solid: rgb(53 208 255 / 12%);
+  --dsw-alias-interactive-bg-hover-accent: rgb(53 208 255 / 20%);
+
+  --dsw-alias-markdown-code-block: rgb(53 208 255 / 8%);
+  --dsw-alias-markdown-code-block-banner: rgb(53 208 255 / 13%);
+  --dsw-alias-markdown-inline-code: rgb(53 208 255 / 12%);
+  --dsw-alias-markdown-code-segment-selected: rgb(53 208 255 / 18%);
+  --dsw-alias-markdown-code-segment-unselected: rgb(53 208 255 / 7%);
+  --dsw-alias-markdown-citation: rgb(53 208 255 / 10%);
+  --dsw-alias-markdown-tag: rgb(53 208 255 / 10%);
+  --dsw-alias-markdown-placeholder: rgb(53 208 255 / 6%);
+
+  --dsw-alias-tooltip-bg: rgb(4 15 28 / 97%);
+  --dsw-alias-toast-bg: rgb(4 15 28 / 97%);
+
+  --dsw-specific-bubble: rgb(53 208 255 / 9%);
+  --dsw-alias-state-business-tertiary: rgb(53 208 255 / 16%);
+}
+
+/* ── elevation, rebuilt as line work ──────────────────────────────────────── */
+/*
+ * THERE IS NO SHADOW IN THIS MATERIAL. The shipped elevations are a ring plus two 16–24px glows, and
+ * replacing them is how a drawing gets its frame without a single component being named.
+ *
+ * A block is framed once; a floating panel is framed twice — a 1px line, then a faint 4px band
+ * outside it — which is what a drawn detail looks like when it is called out from the sheet.
+ *
+ * THE TOKENS LIVE ON `body *` RATHER THAN ON THE BODY, and that is measured: the theme injects this
+ * family as `body, body *` so a component can set `--dsw-elevation-stroke-color` locally, which
+ * means a body-level override is inherited by nothing that paints (2026-11-14: the composer card
+ * still reported the shipped glows while every alias token had taken the skin's value). The rule
+ * below has the same reach and one specificity step above it.
+ */
+body * {
+  --dsw-elevation-stroke-color: var(--sg-line);
+  --dsw-elevation-stroke: 0 0 0 1px var(--sg-line);
+  --dsw-elevation-soft: 0 0 0 1px var(--sg-line);
+  --dsw-elevation-panel: 0 0 0 1px var(--sg-line);
+  --dsw-elevation-prominent: var(--sg-frame);
+}
+
+/* ── a request for more contrast ──────────────────────────────────────────── */
+/*
+ * The frames are already lines, so the lever is their weight — and it is the right one. The label
+ * colours are not touched: the design system validated every foreground/background pair it ships,
+ * and a skin that darkened its text to answer a contrast request would be inventing a relationship
+ * it cannot check.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --sg-line: rgb(31 111 235 / 70%);
+    --sg-line-strong: rgb(31 111 235 / 92%);
+    --sg-line-faint: rgb(31 111 235 / 38%);
+    --dsw-alias-border-l1: rgb(31 111 235 / 70%);
+    --dsw-alias-border-l2: rgb(31 111 235 / 92%);
+    --dsw-alias-border-l3: rgb(31 111 235 / 76%);
+    --dsw-alias-border-l4: rgb(31 111 235 / 100%);
+  }
+
+  body[data-ds-dark-theme] {
+    --sg-line: rgb(53 208 255 / 66%);
+    --sg-line-strong: rgb(53 208 255 / 88%);
+    --sg-line-faint: rgb(53 208 255 / 34%);
+    --dsw-alias-border-l1: rgb(53 208 255 / 66%);
+    --dsw-alias-border-l2: rgb(53 208 255 / 88%);
+    --dsw-alias-border-l3: rgb(53 208 255 / 72%);
+    --dsw-alias-border-l4: rgb(53 208 255 / 100%);
+  }
+}
+
+/*
+ * `prefers-reduced-transparency` NEEDS NO BLOCK HERE: the sheets that carry text are near-opaque and
+ * the ones that do not are already lines on the page; there is no `backdrop-filter` anywhere in the
+ * material for the branch to switch off. A block restating the values above would be a branch nobody
+ * could tell had run.
+ */

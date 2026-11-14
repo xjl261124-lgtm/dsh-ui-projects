@@ -104,6 +104,14 @@ const MODULE_ORDER = [
   'skins/glass/skin.js',
   'skins/glass/overlay.js',
   'skins/glass/manifest.js',
+  /*
+   * THE SECOND BUILT-IN SKIN, same rule and same order, with no overlay row because Signal ships
+   * none: both of its stylesheets are required by `skin.js`, which `skins/index.js` requires.
+   */
+  'skins/signal/tokens.css',
+  'skins/signal/signal.css',
+  'skins/signal/skin.js',
+  'skins/signal/manifest.js',
   'skins/index.js',
   'index.js',
 ]
