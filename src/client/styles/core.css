@@ -52,30 +52,53 @@
   display: none;
 }
 
+/*
+ * THE ICON'S OWN WRAPPER IS A FLEX ITEM TOO.
+ *
+ * `display: none` on the svg leaves whatever box the shell drew it inside still taking part in the row's
+ * flex layout: it is empty, but a flex item with nothing in it still receives the row's gap, and the label
+ * after it was pushed one gap further right than every sibling's (measured: x=105 against 90-93, on a 2x
+ * screenshot). Hiding that wrapper when it has one removes the extra item; when the svg's parent IS the row
+ * this selector matches nothing and costs nothing.
+ */
+[data-uip-section-row] > *:has(> svg) {
+  display: none;
+}
+
+/*
+ * THE TWO RINGS, DRAWN INSIDE THE SHELL'S OWN ICON SLOT.
+ *
+ * The neighbours' glyphs occupy a 12x12 area inside a 16x16 slot, so this box is 12x12 with 2px of margin
+ * on each side: the flex item is then exactly the 16px the svg occupied, the label lands where the other
+ * labels land, and the frame's centre is the slot's centre (measured off a 2x screenshot: every sibling's
+ * icon centre was x=57.5, ours was 56.5 and its frame was 15x12 -- square in the wrong direction).
+ *
+ * RINGS COME FROM `border` + `outline` WITH A NEGATIVE OFFSET, and every number is load-bearing.
+ *
+ * `outline-spill` used to be the problem: an outline is painted OUTSIDE the box, the old rules paid for that
+ * spill with a margin, and the layout box then disagreed with the painted box -- which is what pushed the
+ * label out of line. `outline-offset: -2.5px` moves the ring INSIDE the box instead: nothing spills, so the
+ * 12x12 box IS the painted size, the flex item is 16px with its 2px margins, and layout matches paint.
+ *
+ * `box-shadow` was tried first and cannot do this without a background to paint the gap with: the first
+ * shadow paints on top and a transparent shadow cannot erase the one beneath it, so the "gap" shadow was a
+ * no-op and the icon rendered as a filled block (measured in a headless mock, 24x24 of solid ink).
+ *
+ *   width / height        12x12, the neighbours' glyph area
+ *   border                1px, the outer ring, at the box edge
+ *   outline-offset        -2.5px, so the inner ring sits 1.5px inside the outer one
+ *   margin                0 2px, which makes the flex item the 16px the svg occupied
+ */
 [data-uip-section-row]::before {
   content: '';
   flex: none;
-  /*
-   * SMALLER THAN THE NEIGHBOURS, AND CENTRED IN THE SAME SLOT THEY USE.
-   *
-   * The margin is not spacing: an outline takes no part in layout, so a 10x7 border box whose outer ring
-   * spills 2.5px on every side occupied only 10x7 in the flex row while looking 15x12. That is why the icon
-   * read as "protruding forward" -- its visual left edge sat 2.5px further left than every gear beside it.
-   * The margin reserves exactly the ring's overflow, so the visual starts where the other icons start.
-   *
-   * The four numbers, together, because the next adjustment should be one place:
-   *   width / height      the INNER rectangle
-   *   border / outline    the two rings, deliberately the same weight
-   *   outline-offset      the gap between them
-   *   margin              exactly offset + ring weight, so layout matches the paint
-   */
-  width: 10px;
-  height: 7px;
+  width: 12px;
+  height: 12px;
+  margin: 0 2px;
   border: 1px solid currentColor;
-  border-radius: 1.5px;
+  border-radius: 2.5px;
   outline: 1px solid currentColor;
-  outline-offset: 1.5px;
-  margin: 2.5px;
+  outline-offset: -2.5px;
   box-sizing: border-box;
 }
 
