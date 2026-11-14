@@ -412,8 +412,67 @@ function apply(ctx) {
          * whole price when the marker is already in place.
          */
         if (document.querySelector('[data-uip-section-row]') !== null) return
+        /*
+         * MEASURE THE TEXT, NOT THE ELEMENT, and measure it the same way for every row. A label can be a
+         * span of its own or a bare text node in the row; an element-based measurement would then compare
+         * our label's box with a sibling row's box and read the whole icon width as a difference. A Range
+         * around the first non-blank text node gives the same thing in both shapes: where the glyphs
+         * begin. Glyph bearing cancels out because every row is measured from its own text.
+         */
+        const textLeftOf = (el) => {
+          if (typeof document.createTreeWalker !== 'function') return undefined
+          const walker = document.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */)
+          for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            if ((node.nodeValue ?? '').trim() === '') continue
+            const range = document.createRange()
+            range.selectNodeContents(node)
+            const box = range.getBoundingClientRect()
+            if (box.width === 0 && box.height === 0) continue
+            return box.left
+          }
+          return undefined
+        }
+        const alignIcon = (row) => {
+          /*
+           * THE SHELL'S ICON SLOT IS NOT ONE BOX, AND ITS DEPTH IS THE SHELL'S BUSINESS.
+           * `display: none` on the svg leaves whatever wrappers the shell put around it still taking part
+           * in the row's flex layout. A wrapper with no text is invisible and zero wide, but it still
+           * costs the row's gap: measured as exactly one 7.5px offset of the label, on top of the icon.
+           * So mark every text-free ancestor between the svg and the row and let the stylesheet hide
+           * them. Whatever the nesting is, the wrappers that carry no text are the wrappers to remove.
+           */
+          for (const svg of row.querySelectorAll('svg')) {
+            let node = svg.parentElement
+            while (node !== null && node !== row) {
+              if ((node.textContent ?? '').trim() !== '') break
+              node.setAttribute('data-uip-section-icon', '')
+              node = node.parentElement
+            }
+          }
+          /*
+           * THEN MEASURE, because a guess about someone else's markup is not a guarantee. Compare our
+           * label's left edge with the median of the sibling rows' label left edges and move the LABEL,
+           * never the icon, by the difference -- through the icon's inline-end margin. When the hiding
+           * above was enough the difference is 0 and this writes 0px.
+           */
+          const ours = textLeftOf(row)
+          const parent = row.parentElement
+          if (ours === undefined || parent === null) return
+          const others = [...parent.children]
+            .filter((node) => node !== row && node.matches?.('button, a, [role="tab"]'))
+            .map(textLeftOf)
+            .filter((left) => left !== undefined)
+            .sort((a, b) => a - b)
+          if (others.length === 0) return
+          const median = others[Math.floor(others.length / 2)]
+          const delta = Math.round((ours - median) * 10) / 10
+          if (Math.abs(delta) < 0.5 || Math.abs(delta) > 40) return
+          row.style.setProperty('--uip-icon-nudge', delta + 'px')
+        }
         for (const row of document.querySelectorAll('button, a, [role="tab"]')) {
-          if (labels.has((row.textContent ?? '').trim())) row.setAttribute('data-uip-section-row', '')
+          if (!labels.has((row.textContent ?? '').trim())) continue
+          row.setAttribute('data-uip-section-row', '')
+          alignIcon(row)
         }
       } catch (error) {
         console.error('[dsh-ui-projects] the section icon could not be marked', error)

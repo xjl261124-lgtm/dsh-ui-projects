@@ -64,6 +64,14 @@
 [data-uip-section-row] > *:has(> svg) {
   display: none;
 }
+/*
+ * THE SAME RULE, FOR A WRAPPER THE SVG IS NOT A DIRECT CHILD OF. index.js walks up from every svg and marks
+ * each ancestor that carries no text, so this covers whatever depth the shell uses. Measured cause: a
+ * zero-wide wrapper still receives the row's 7.5px gap, and the label sat exactly one gap too far right.
+ */
+[data-uip-section-icon] {
+  display: none;
+}
 
 /*
  * THE TWO RINGS: A LANDSCAPE FRAME, DRAWN FOR THE SHELL'S OWN ICON SLOT.
@@ -94,7 +102,9 @@
   flex: none;
   width: 10px;
   height: 7px;
-  margin: 4.5px 3px;
+  /* the inline-end half carries the measured correction; 3px on its own is the aligned case */
+  margin-block: 4.5px;
+  margin-inline: 3px calc(3px - var(--uip-icon-nudge, 0px));
   border: 1px solid currentColor;
   border-radius: 1.5px;
   outline: 1px solid currentColor;
