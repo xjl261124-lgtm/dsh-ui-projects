@@ -66,39 +66,39 @@
 }
 
 /*
- * THE TWO RINGS, DRAWN INSIDE THE SHELL'S OWN ICON SLOT.
+ * THE TWO RINGS: A LANDSCAPE FRAME, DRAWN FOR THE SHELL'S OWN ICON SLOT.
  *
- * The neighbours' glyphs occupy a 12x12 area inside a 16x16 slot, so this box is 12x12 with 2px of margin
- * on each side: the flex item is then exactly the 16px the svg occupied, the label lands where the other
- * labels land, and the frame's centre is the slot's centre (measured off a 2x screenshot: every sibling's
- * icon centre was x=57.5, ours was 56.5 and its frame was 15x12 -- square in the wrong direction).
+ * The shape is deliberate, not a leftover: a wide frame around a wide inner pane reads as a screen with
+ * a UI in it, which is the section's subject, and it is the shape the reader picked. What must not drift
+ * is the LAYOUT, and the layout is decided by the flex item, not by the rings:
  *
- * RINGS COME FROM `border` + `outline` WITH A NEGATIVE OFFSET, and every number is load-bearing.
+ *   width / height   10x7 -- the inner frame, which IS the box; border-radius 1.5px
+ *   border           1px, the inner ring, at the box edge
+ *   outline          1px, the outer ring, painted 1.5px OUTSIDE the box (outline-offset: 1.5px)
+ *   margin           3px horizontally and 4.5px vertically, so the flex item is exactly 16x16 -- the
+ *                    size of the svg the shell used to draw here. The outline's 2.5px halo on each
+ *                    side lives entirely inside that margin, so nothing is painted outside the item
+ *                    and nothing can push the label. Painted size is 15x12, centred in the item.
  *
- * `outline-spill` used to be the problem: an outline is painted OUTSIDE the box, the old rules paid for that
- * spill with a margin, and the layout box then disagreed with the painted box -- which is what pushed the
- * label out of line. `outline-offset: -2.5px` moves the ring INSIDE the box instead: nothing spills, so the
- * 12x12 box IS the painted size, the flex item is 16px with its 2px margins, and layout matches paint.
+ * WHY THE MARGIN IS NOT DECORATION: an earlier version had the outline at offset 1.5px but only a 2.5px
+ * margin, so its item was 15px wide instead of 16 -- half a pixel left of its neighbours -- and, worse,
+ * display:none on the svg left the svg's wrapper behind as an empty flex item that still ate the row's
+ * 7.5px gap. The label then sat exactly one gap too far right (measured: label x=105 against 90, icon
+ * centre 56.5 against 57.5). Both are fixed by hiding the wrapper and keeping the item at 16x16.
  *
- * `box-shadow` was tried first and cannot do this without a background to paint the gap with: the first
- * shadow paints on top and a transparent shadow cannot erase the one beneath it, so the "gap" shadow was a
- * no-op and the icon rendered as a filled block (measured in a headless mock, 24x24 of solid ink).
- *
- *   width / height        12x12, the neighbours' glyph area
- *   border                1px, the outer ring, at the box edge
- *   outline-offset        -2.5px, so the inner ring sits 1.5px inside the outer one
- *   margin                0 2px, which makes the flex item the 16px the svg occupied
+ * box-shadow cannot draw this: the first shadow paints on top and a transparent shadow cannot erase the
+ * one beneath it, so a gap shadow is a no-op and the icon rendered as a filled 24x24 block (mock-tested).
  */
 [data-uip-section-row]::before {
   content: '';
   flex: none;
-  width: 12px;
-  height: 12px;
-  margin: 0 2px;
+  width: 10px;
+  height: 7px;
+  margin: 4.5px 3px;
   border: 1px solid currentColor;
-  border-radius: 2.5px;
+  border-radius: 1.5px;
   outline: 1px solid currentColor;
-  outline-offset: -2.5px;
+  outline-offset: 1.5px;
   box-sizing: border-box;
 }
 
