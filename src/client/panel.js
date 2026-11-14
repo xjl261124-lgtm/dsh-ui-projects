@@ -139,7 +139,6 @@ function UiProjectsSection(props) {
    */
 
   const activeNames = snapshot.projects.filter((project) => project.enabled).map((project) => project.name)
-  const skinProjects = snapshot.projects.filter((project) => project.type === 'skin')
   /*
    * Any active project whose DECLARED tier is above the tier in force has been demoted — by the
    * device, since that is the only thing that lowers it. Naming the project and the tier it now
@@ -174,7 +173,6 @@ function UiProjectsSection(props) {
         'div',
         { className: 'uip-headText' },
         React_.createElement('h3', { className: 'uip-title' }, t.title),
-        React_.createElement('p', { className: 'uip-intro' }, t.intro),
       ),
       React_.createElement(
         'button',
@@ -187,13 +185,15 @@ function UiProjectsSection(props) {
         t.resetAll,
       ),
     ),
-    React_.createElement(
-      'div',
-      { className: 'uip-meta', key: 'meta' },
-      React_.createElement('span', null, t.activeCount(snapshot.activeCount)),
-      React_.createElement('span', null, t.storage[snapshot.storageKind] ?? t.storage.local),
-    ),
-    skinProjects.length > 1 ? React_.createElement('p', { className: 'uip-hint', key: 'skinhint' }, t.skinHint) : null,
+    /*
+     * (2026-11-14, by request) THE INTRO, THE COUNT/LOCALITY LINE AND THE SKIN NOTICE ARE GONE.
+     *
+     * The section now opens straight onto the cards: the paragraph under the title, the
+     * "N enabled · saved with dsh settings" row, and the box explaining that one skin replaces
+     * another were all read once and then stood between the reader and the only thing the page is
+     * for. The strings are still in `locale.js` — nothing else reads them, and deleting a key from
+     * two dictionaries is a separate decision from stopping its use.
+     */
     demoted.length > 0
       ? React_.createElement(
           'p',
@@ -359,11 +359,6 @@ function createCard(input) {
     if (label !== undefined) badges.push(R.createElement('span', { className: 'uip-badge', key: feature }, label))
   }
 
-  const replacements =
-    project.type === 'skin'
-      ? activeNames.filter((activeName) => activeName !== name)
-      : []
-
   const body = [
     R.createElement(
       'div',
@@ -382,9 +377,11 @@ function createCard(input) {
   if (project.description.length > 0) {
     body.push(R.createElement('p', { className: 'uip-description', key: 'description' }, project.description))
   }
-  if (replacements.length > 0) {
-    body.push(R.createElement('p', { className: 'uip-description', key: 'replaces' }, t.replacedBy(replacements.join(', '))))
-  }
+  /*
+   * (2026-11-14, by request) THE "will replace X" LINE IS GONE. Which skins are mutually exclusive
+   * is enforced by the registry and visible in the switch the moment it is used; a sentence that
+   * predicts it on every card is the kind of help that has to be re-read rather than learned.
+   */
   /*
    * This project's position is one the next load will change. A click applies what the user asked
    * for and does not re-order the projects already running — re-applying them to reorder would
