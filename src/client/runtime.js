@@ -1070,6 +1070,53 @@ export class UiProjectRuntime {
    * @returns {string[]}
    */
   #wantedIds() {
+    return this.#lastSkinOnly(this.#chosenIds())
+  }
+
+  /**
+   * AT MOST ONE SKIN, and the one kept is the LAST the record mentions.
+   *
+   * THE RECORD COULD HOLD TWO, and that was not a hypothetical: `#remember` wrote the id the reader
+   * had just turned on and left the previous skin in the list beside it. The reason it looked safe is
+   * that the mutual exclusion happens in the LIVE registry — `#enable` disables the conflicting skin
+   * before applying the new one — but `#remember` runs after that, when the other skin is no longer
+   * ACTIVE, so `conflictIds()` no longer names it and nothing removed it from the document.
+   *
+   * The cost landed on the next load. Boot applied every wanted id in `canonicalOrder`, and each
+   * skin disabled the one before it, so the skin that came back was decided by REGISTRATION ORDER:
+   * with Glass registered before Signal, a reader who had just chosen Glass was handed Signal, and
+   * the panel then showed Signal as the current look. Reported 2026-11-15 as "it used to be Glass
+   * before the restart".
+   *
+   * "Last" rather than "first" because the record appends: the last skin named is the one the reader
+   * chose most recently. A record written by the buggy path therefore resolves to their latest
+   * intent rather than to their oldest.
+   * @param {string[]} ids
+   * @returns {string[]}
+   */
+  #lastSkinOnly(ids) {
+    const skins = new Set(this.registry.listByType(TYPE_SKIN).map((project) => project.id))
+    let keep
+    for (let index = ids.length - 1; index >= 0; index -= 1) {
+      if (skins.has(ids[index])) {
+        keep = ids[index]
+        break
+      }
+    }
+    const seen = new Set()
+    return ids.filter((id) => {
+      if (!skins.has(id)) return true
+      if (id !== keep || seen.has(id)) return false
+      seen.add(id)
+      return true
+    })
+  }
+
+  /**
+   * The document's answer, before the one-skin invariant is applied.
+   * @returns {string[]}
+   */
+  #chosenIds() {
     const record = this.persist.read()
     if (record === undefined) {
       /*
@@ -1153,11 +1200,21 @@ export class UiProjectRuntime {
     const base = record?.initialized === true ? record.enabled : this.registry.activeIds()
     const enabled = base.filter((id) => id !== mutation.add && id !== mutation.remove)
     if (mutation.add !== undefined) enabled.push(mutation.add)
+    /*
+     * ONE SKIN IN THE DOCUMENT, enforced HERE because this is the only function that writes it.
+     *
+     * `conflictIds()` cannot do it: by the time this runs, `#enable` has already disabled the other
+     * skin, so that call no longer names it — and that is precisely how two skins ended up in the
+     * record and how the next boot handed the reader the wrong one. `#lastSkinOnly` keeps the id
+     * this call is about and drops every other skin, which is the invariant the panel already
+     * presents (`aria-checked` on one card at a time).
+     */
+    const next = this.#lastSkinOnly(enabled)
     await this.#write({
       ...record,
       v: 1,
       initialized: true,
-      enabled,
+      enabled: next,
       settings: this.#allSettings(),
       touched: true,
     })
