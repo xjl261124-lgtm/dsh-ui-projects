@@ -208,19 +208,48 @@ for (const [label, file, carriesMarker] of [
   }
 }
 
-/* ── the mirror: the host half's copy of the id against the client's manifest ────────────────────── */
+/* ── the first paint: one sheet per skin that has one, and a host that walks the table ───────── */
 /*
- * THE TWO HALVES ARE SEPARATE BUNDLES AND CANNOT IMPORT ONE ANOTHER, so the built-in's id is written down
- * twice: once in `src/client/skins/glass/manifest.js`, which is the authority, and once in
- * `src/host/index.js`, which inlines the first-paint payload for it. This is the assertion that keeps the
- * copy honest — the same shape `SUPPORTED_PLUGIN_API` and the channel list already use in this package.
- * A rename that reached one side only would leave the host announcing a project the client never
- * registers, and the symptom (a first frame that paints nothing) looks like a caching problem.
+ * THIS USED TO BE A MIRROR — one id written down in `src/host/index.js` and compared against the
+ * manifest's — because exactly one skin had a first-paint sheet. That is the right shape for two copies
+ * of ONE fact and the wrong one for "every skin with a sheet": a single id can only name one of them, so
+ * when Signal and Strata arrived with sheets of their own, nothing here could tell that the host inlined
+ * Glass's alone. The frames it did not serve looked like a caching problem.
+ *
+ * The fact is now the table in `scripts/boot-css-rules.mjs`, which the derive tool and the build read
+ * too. What has to hold is that the table and the client registry name the same skins, that every row's
+ * derived sheet exists, and that each sheet is gated by its own skin's marker — a row pointing at a
+ * missing or mis-gated file is a first frame that paints nothing, and nothing else would say so.
  */
-const hostId = /const BUILT_IN_PROJECT_ID = '([^']+)'/.exec(
-  readFileSync(join(packageRoot, 'src', 'host', 'index.js'), 'utf8'),
-)?.[1]
-equal(hostId, builtIn.id, 'the host half inlines the first paint for the project the client half registers')
+const { SKINS } = await import(pathToFileURL(join(here, 'boot-css-rules.mjs')).href)
+const registered = readdirSync(join(packageRoot, 'src', 'client', 'skins'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((entry) => readCommonJs(join(packageRoot, 'src', 'client', 'skins', entry.name, 'manifest.js')).id)
+equal(
+  [...new Set(SKINS.map((skin) => skin.id))].sort().join(','),
+  registered.join(','),
+  'the skins with a first-paint row are exactly the registered built-ins, by id',
+)
+for (const skin of SKINS) {
+  const sheet = join(packageRoot, skin.out)
+  if (!existsSync(sheet)) {
+    fail(`${skin.id} has a derived first-paint sheet`, `missing ${skin.out}`)
+    continue
+  }
+  const text = readFileSync(sheet, 'utf8')
+  truthy(
+    text.includes(`data-ui-project-${skin.id}="on"`),
+    `${skin.id}'s sheet is gated by that skin's own marker, so it is inert when the skin is off`,
+  )
+}
+const hostText = readFileSync(join(packageRoot, 'src', 'host', 'index.js'), 'utf8')
+truthy(/Object\.entries\(BOOT_CSS\)/.test(hostText), 'the host inlines a first paint for every skin in the generated map')
+equal(
+  hostText.includes('BUILT_IN_PROJECT_ID'),
+  false,
+  'and no single project id is written down in the host, so a rename cannot reach one side only',
+)
 
 process.stdout.write(`\n${checks} assertions, ${failures} failing\n`)
 process.exit(failures === 0 ? 0 : 1)

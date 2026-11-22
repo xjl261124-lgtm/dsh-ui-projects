@@ -1,0 +1,209 @@
+/*
+ * The first paint of Strata, inlined into <head> before anything else runs.
+ *
+ * WHY THIS FILE EXISTS. The shell paints before the client bundle is loaded, so a skin that only arrives
+ * with that bundle is a skin the first frame does not have. This is the part of Strata a first paint can
+ * use, inlined by the host half through webserver/index-inject — see src/host/index.js.
+ *
+ * IT IS A DERIVED SUBSET, NOT A SECOND SOURCE. Every block below also appears, character for character, in
+ * the CSS the skin emits after the runtime scoper has run, and scripts/build.mjs fails the build if that
+ * stops being true. Regenerate it with node scripts/derive-boot-css.mjs --skin strata run in this package's
+ * root, after changing a body-level rule — never edit it by hand.
+ *
+ * WHY IT IS ALREADY SCOPED. Project stylesheets are authored plainly and scoped at runtime. This one is
+ * written the way the scoper would emit it (body[data-ui-project-strata="on"]), because the host has no scoper and
+ * because it is inlined unconditionally: every selector carries the marker, so with the skin off the whole
+ * sheet is inert and the host needs no branch.
+ *
+ * WHAT IS NOT HERE, ON PURPOSE. Anything that needs DOM: columns, floating surfaces, the composer. Those
+ * hang off markers the client runtime stamps once the application exists, so no first frame can have them.
+ * The colours and the page's own ground — what the eye reads as "this is Strata" — are already correct.
+ */
+
+body[data-ui-project-strata="on"]{
+  --st-bg: #e8ece7;
+  --st-layer-1: #edf1ec;
+  --st-layer-2: #f5f8f3;
+  --st-layer-3: #fbfcf9;
+  --st-column: #f0f4ef;
+  --st-sidebar: #dfe6df;
+  --st-overlay: #f7f9f5;
+  --st-input: #ffffff;
+  --st-raise: #ffffff;
+
+  --st-ink: #202720;
+  --st-ink-muted: #505d53;
+  --st-ink-faint: #707d73;
+  --st-accent: #356b55;
+  --st-accent-strong: #264f3f;
+  --st-accent-soft: #d8e7dd;
+
+  --st-edge: rgb(48 65 54 / 16%);
+  --st-edge-strong: rgb(48 65 54 / 28%);
+  --st-edge-soft: rgb(255 255 255 / 72%);
+  --st-seam: rgb(46 62 52 / 13%);
+
+  --st-bubble: #e2ece5;
+  --st-code: #e5eae3;
+  --st-tooltip: #27322b;
+  --st-scrim: rgb(28 37 31 / 42%);
+
+  --st-shadow: rgb(35 48 39 / 9%);
+  --st-shadow-strong: rgb(35 48 39 / 18%);
+  --st-shadow-overlay: 0 0 0 1px var(--st-edge), 0 18px 48px -20px var(--st-shadow-strong);
+  --st-shadow-card: 0 0 0 1px var(--st-edge), 0 8px 22px -14px var(--st-shadow);
+  --st-shadow-inset: inset 0 1px 0 var(--st-edge-soft);
+
+  --st-radius-floating: 12px;
+  --st-radius-card: 14px;
+  --st-radius-bubble: 12px;
+
+  --dsw-alias-bg-base: var(--st-bg);
+  --dsw-alias-bg-layer-1: var(--st-layer-1);
+  --dsw-alias-bg-layer-2: var(--st-layer-2);
+  --dsw-alias-bg-layer-3: var(--st-layer-3);
+  --dsw-alias-bg-overlay: var(--st-overlay);
+  --dsw-alias-bg-module-platform: var(--st-layer-1);
+  --dsw-alias-bg-multi-select: var(--st-layer-2);
+  --dsw-alias-bg-skeleton: var(--st-accent-soft);
+
+  --dsw-specific-sidebar-fill: var(--st-sidebar);
+  --dsw-specific-sidebar-nav-item-hover: var(--st-layer-1);
+  --dsw-specific-sidebar-nav-item-active: var(--st-accent-soft);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--st-accent);
+  --dsw-specific-selector: var(--st-layer-1);
+  --dsw-specific-tip: var(--st-accent-soft);
+  --dsw-specific-login-input: var(--st-input);
+
+  --dsw-alias-border-l1: var(--st-edge);
+  --dsw-alias-border-l2: var(--st-edge-strong);
+  --dsw-alias-border-l3: var(--st-edge);
+  --dsw-alias-border-l4: var(--st-accent);
+  --dsw-alias-border-l2-darkmode-thin: var(--st-edge);
+
+  --dsw-alias-brand-primary: var(--st-accent);
+  --dsw-alias-label-primary: var(--st-ink);
+  --dsw-alias-label-secondary: var(--st-ink-muted);
+  --dsw-alias-label-tertiary: var(--st-ink-faint);
+  --dsw-alias-link: var(--st-accent);
+  --dsw-alias-label-primary-bluish: var(--st-accent);
+
+  --dsw-alias-button-primary-hover: var(--st-accent-strong);
+  --dsw-alias-button-primary-dimmed: var(--st-accent-soft);
+  --dsw-alias-button-contrast-fill: var(--st-ink);
+  --dsw-alias-button-elevated-fill: var(--st-raise);
+  --dsw-alias-button-floating-fill: var(--st-layer-3);
+  --dsw-alias-button-floating-hover: var(--st-layer-2);
+  --dsw-alias-button-ghost-active-fill: var(--st-accent-soft);
+  --dsw-alias-button-ghost-active-border: var(--st-accent);
+  --dsw-alias-button-tool-bar-fill: var(--st-layer-3);
+  --dsw-alias-button-tool-bar-hover: var(--st-raise);
+  --dsw-alias-button-info-fill: var(--st-accent);
+  --dsw-alias-button-info-hover: var(--st-accent-strong);
+  --dsw-alias-interactive-bg-hover: var(--st-layer-1);
+  --dsw-alias-interactive-bg-active: var(--st-accent-soft);
+  --dsw-alias-interactive-bg-hover-solid: var(--st-layer-2);
+  --dsw-alias-interactive-bg-hover-accent: var(--st-accent-soft);
+
+  --dsw-alias-markdown-code-block: var(--st-code);
+  --dsw-alias-markdown-code-block-banner: var(--st-layer-1);
+  --dsw-alias-markdown-inline-code: var(--st-accent-soft);
+  --dsw-alias-markdown-code-segment-selected: var(--st-accent-soft);
+  --dsw-alias-markdown-code-segment-unselected: var(--st-layer-1);
+  --dsw-alias-markdown-citation: var(--st-layer-1);
+  --dsw-alias-markdown-tag: var(--st-accent-soft);
+  --dsw-alias-markdown-placeholder: var(--st-layer-1);
+
+  --dsw-alias-tooltip-bg: var(--st-tooltip);
+  --dsw-alias-toast-bg: var(--st-tooltip);
+  --dsw-specific-bubble: var(--st-bubble);
+  --dsw-specific-input-major: var(--st-input);
+  --dsw-specific-menu: var(--st-layer-3);
+  --dsw-alias-state-business-primary: var(--st-accent);
+  --dsw-alias-state-business-secondary: var(--st-accent-strong);
+  --dsw-alias-state-business-tertiary: var(--st-accent-soft);
+}
+
+body[data-ui-project-strata="on"][data-ds-dark-theme]{
+  --st-bg: #151916;
+  --st-layer-1: #191f1b;
+  --st-layer-2: #202721;
+  --st-layer-3: #252d27;
+  --st-column: #1a201c;
+  --st-sidebar: #141915;
+  --st-overlay: #1d241f;
+  --st-input: #1c231e;
+  --st-raise: #28312a;
+
+  --st-ink: #e7ece7;
+  --st-ink-muted: #b1bbb2;
+  --st-ink-faint: #89958b;
+  --st-accent: #82b69d;
+  --st-accent-strong: #a5ceb9;
+  --st-accent-soft: #2a3b31;
+
+  --st-edge: rgb(213 230 216 / 13%);
+  --st-edge-strong: rgb(213 230 216 / 25%);
+  --st-edge-soft: rgb(255 255 255 / 5%);
+  --st-seam: rgb(0 0 0 / 28%);
+
+  --st-bubble: #26372e;
+  --st-code: #111512;
+  --st-tooltip: #344139;
+  --st-scrim: rgb(3 6 4 / 64%);
+
+  --st-shadow: rgb(0 0 0 / 24%);
+  --st-shadow-strong: rgb(0 0 0 / 46%);
+}
+
+body[data-ui-project-strata="on"]{
+  background-color: var(--st-bg);
+  background-image:
+  linear-gradient(180deg, var(--st-layer-1) 0, var(--st-layer-1) 92px, transparent 92px),
+  linear-gradient(0deg, var(--st-layer-1) 0, var(--st-layer-1) 44px, transparent 44px);
+  color: var(--st-ink);
+}
+
+body[data-ui-project-strata="on"][data-ds-dark-theme]{
+  background-color: var(--st-bg);
+  background-image:
+  linear-gradient(180deg, var(--st-layer-1) 0, var(--st-layer-1) 92px, transparent 92px),
+  linear-gradient(0deg, #111512 0, #111512 44px, transparent 44px);
+  color: var(--st-ink);
+}
+
+body[data-ui-project-strata="on"][data-ui-perf='low']{
+  --st-shadow-overlay: none;
+  --st-shadow-card: none;
+  --st-shadow-inset: inset 0 0 0 1px var(--st-edge);
+  background-image: none;
+}
+
+body[data-ui-project-strata="on"][data-ui-perf='medium']{
+  --st-shadow-overlay: 0 0 0 1px var(--st-edge), 0 12px 32px -18px var(--st-shadow-strong);
+  --st-shadow-card: 0 0 0 1px var(--st-edge), 0 5px 16px -12px var(--st-shadow);
+}
+
+@media (max-width: 900px){
+  body[data-ui-project-strata="on"]{
+    --st-radius-floating: 10px;
+    --st-radius-card: 12px;
+    --st-radius-bubble: 10px;
+    --st-shadow-overlay: 0 0 0 1px var(--st-edge), 0 12px 30px -20px var(--st-shadow-strong);
+  }
+}
+
+@media (prefers-contrast: more){
+  body[data-ui-project-strata="on"]{
+    --st-edge: rgb(38 54 43 / 34%);
+    --st-edge-strong: rgb(38 54 43 / 52%);
+    --st-ink-muted: #3e4b41;
+    --st-ink-faint: #56635a;
+  }
+  body[data-ui-project-strata="on"][data-ds-dark-theme]{
+    --st-edge: rgb(226 239 228 / 28%);
+    --st-edge-strong: rgb(226 239 228 / 48%);
+    --st-ink-muted: #c5cec6;
+    --st-ink-faint: #a5b0a7;
+  }
+}

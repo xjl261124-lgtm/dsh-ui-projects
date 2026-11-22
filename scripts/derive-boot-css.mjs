@@ -32,7 +32,7 @@
  * framework has no first-paint rules at all, and `--package <framework>` is how it says so (the read below
  * fails with the path it expected) rather than agreeing with a file that describes nothing.
  */
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -66,25 +66,39 @@ try {
   )
   process.exit(1)
 }
-const { MARKER, classifyPrelude, mixedSelectorError, SKIN_DIR, SKIN_STYLESHEETS, BOOT_CSS_OUT, BOOT_CSS_HEADER } = rules
-if (MARKER === undefined || !Array.isArray(SKIN_STYLESHEETS) || BOOT_CSS_OUT === undefined || BOOT_CSS_HEADER === undefined) {
-  process.stderr.write(`${rulesPath} does not export MARKER, SKIN_STYLESHEETS, BOOT_CSS_OUT and BOOT_CSS_HEADER\n`)
+const { classifyPrelude, mixedSelectorError, markerFor, SKINS } = rules
+/*
+ * ONE ROW PER SKIN, from this package's own table. A package that still exports the older single-skin
+ * constants gets one row built out of them, so `--package <dir>` keeps working against a skin written
+ * before this table existed.
+ */
+const skins =
+  Array.isArray(SKINS) && SKINS.length > 0
+    ? SKINS
+    : rules.SKIN_DIR !== undefined
+      ? [{ id: 'glass', dir: rules.SKIN_DIR, stylesheets: rules.SKIN_STYLESHEETS, out: rules.BOOT_CSS_OUT, header: rules.BOOT_CSS_HEADER }]
+      : []
+if (skins.length === 0 || typeof markerFor !== 'function') {
+  process.stderr.write(`${rulesPath} exports no skin table: expected SKINS (or SKIN_DIR, SKIN_STYLESHEETS, BOOT_CSS_OUT, BOOT_CSS_HEADER)\n`)
   process.exit(1)
 }
-const skinDir = join(packageDir, SKIN_DIR)
-const outFile = join(packageDir, BOOT_CSS_OUT)
-const checkOnly = process.argv.includes('--check')
 /**
- * The exact command that would rewrite this sheet, printed when it is stale.
- *
- * Relative to the READER's working directory, not to this file: the tool is run from a package root, and an
- * absolute path in a message is a fact about one machine rather than about the command. `--package` is
- * echoed back only when it was given, so the printed command is the one that was run.
+ * `--skin <id>` derives one sheet; without it every sheet in the table is derived, which is what the build
+ * wants — a freshness check that covers the skins the package actually ships rather than the one somebody
+ * remembered to name.
  */
-const rerun =
-  packageFlagAt >= 0
-    ? `node ${relative(process.cwd(), toolPath)} --package ${packageDir}`
-    : `node ${relative(process.cwd(), toolPath)}`
+const skinFlagAt = process.argv.indexOf('--skin')
+if (skinFlagAt >= 0 && (process.argv[skinFlagAt + 1] === undefined || process.argv[skinFlagAt + 1].startsWith('--'))) {
+  process.stderr.write('usage: node scripts/derive-boot-css.mjs [--package <dir>] [--skin <id>] [--check]\n')
+  process.exit(2)
+}
+const only = skinFlagAt >= 0 ? process.argv[skinFlagAt + 1] : undefined
+const targets = only === undefined ? skins : skins.filter((skin) => skin.id === only)
+if (targets.length === 0) {
+  process.stderr.write(`${rulesPath} has no skin ${JSON.stringify(only)}; it has ${skins.map((skin) => skin.id).join(', ')}\n`)
+  process.exit(2)
+}
+const checkOnly = process.argv.includes('--check')
 
 /**
  * Split a stylesheet into top-level segments. Braces inside strings do not occur in this package's
@@ -131,12 +145,13 @@ const isConditional = (prelude) => prelude.trim().startsWith('@')
  * package's `scripts/build.mjs`, which asserts the completeness of what this writes. One copy, so the two
  * can not disagree about which rules the sheet is supposed to contain.
  * @param {string} scoped
+ * @param {string} marker
  * @returns {string[]}
  */
-function bodyLevel(scoped) {
+function bodyLevel(scoped, marker) {
   const kept = []
   for (const segment of segments(scoped.replace(/\/\*[\s\S]*?\*\//g, ''))) {
-    const kind = classifyPrelude(segment.prelude)
+    const kind = classifyPrelude(segment.prelude, marker)
     if (kind === 'mixed') throw mixedSelectorError(segment.prelude, 'top level')
     if (kind === 'body') {
       kept.push(`${segment.prelude.trim()}{${segment.body.trim()}}`)
@@ -145,7 +160,7 @@ function bodyLevel(scoped) {
     if (!isConditional(segment.prelude)) continue
     const inner = []
     for (const child of segments(segment.body)) {
-      const childKind = classifyPrelude(child.prelude)
+      const childKind = classifyPrelude(child.prelude, marker)
       if (childKind === 'mixed') throw mixedSelectorError(child.prelude, `inside ${segment.prelude.trim()}`)
       if (childKind === 'body') inner.push(`  ${child.prelude.trim()}{${child.body.trim()}}`)
     }
@@ -178,29 +193,61 @@ function pretty(css) {
   return out.join('\n')
 }
 
-const pieces = []
-for (const file of SKIN_STYLESHEETS) {
-  const raw = await readFile(join(skinDir, file), 'utf8')
-  for (const block of bodyLevel(scopeCss(MARKER, raw))) pieces.push({ file, block: pretty(block) })
-}
-
-const next = `${BOOT_CSS_HEADER}\n\n${pieces.map((piece) => piece.block).join('\n\n')}\n`
-const current = await readFile(outFile, 'utf8').catch(() => '')
-
-if (next === current) {
-  process.stdout.write(`boot.css is up to date — ${pieces.length} blocks, ${Buffer.byteLength(next, 'utf8')} bytes\n`)
-} else if (checkOnly) {
-  process.stdout.write(
-    `boot.css is STALE — would be ${pieces.length} blocks, ${Buffer.byteLength(next, 'utf8')} bytes ` +
-      `(on disk: ${Buffer.byteLength(current, 'utf8')}). Run: ${rerun}\n`,
-  )
-  process.exitCode = 1
-} else {
+/**
+ * One skin's sheet: derive it, compare it, and write it unless `--check` was given.
+ * @param {{ id: string, dir: string, stylesheets: string[], out: string, header: string }} skin
+ * @returns {Promise<boolean>} whether the file on disk already matches
+ */
+async function deriveOne(skin) {
+  const marker = markerFor(skin.id)
+  const skinDir = join(packageDir, skin.dir)
+  const outFile = join(packageDir, skin.out)
+  const pieces = []
+  for (const file of skin.stylesheets) {
+    const raw = await readFile(join(skinDir, file), 'utf8')
+    for (const block of bodyLevel(scopeCss(marker, raw), marker)) pieces.push({ file, block: pretty(block) })
+  }
+  const next = `${skin.header}\n\n${pieces.map((piece) => piece.block).join('\n\n')}\n`
+  const current = await readFile(outFile, 'utf8').catch(() => '')
+  const bytes = Buffer.byteLength(next, 'utf8')
+  const where = relative(process.cwd(), outFile)
+  if (next === current) {
+    process.stdout.write(`  ${skin.id}: ${where} is up to date — ${pieces.length} blocks, ${bytes} bytes\n`)
+    return true
+  }
+  if (checkOnly) {
+    process.stdout.write(
+      `  ${skin.id}: ${where} is STALE — would be ${pieces.length} blocks, ${bytes} bytes ` +
+        `(on disk: ${Buffer.byteLength(current, 'utf8')}). Run: ${commandFor(skin)}\n`,
+    )
+    return false
+  }
+  await mkdir(dirname(outFile), { recursive: true })
   await writeFile(outFile, next, 'utf8')
   process.stdout.write(
-    `boot.css rewritten — ${pieces.length} blocks, ${Buffer.byteLength(next, 'utf8')} bytes\n` +
+    `  ${skin.id}: ${where} rewritten — ${pieces.length} blocks, ${bytes} bytes\n` +
       pieces
-        .map((piece, index) => `  ${String(index + 1).padStart(2)}. ${piece.file} ${piece.block.slice(0, 62).replace(/\n/g, ' ')}…\n`)
+        .map((piece, index) => `    ${String(index + 1).padStart(2)}. ${piece.file} ${piece.block.slice(0, 60).replace(/\n/g, ' ')}…\n`)
         .join(''),
   )
+  return true
 }
+
+/**
+ * The exact command that would rewrite one sheet, printed when it is stale.
+ *
+ * Relative to the READER's working directory, not to this file: the tool is run from a package root, and an
+ * absolute path in a message is a fact about one machine rather than about the command. `--package` is
+ * echoed back only when it was given, so the printed command is the one that was run, for the skin named.
+ * @param {{ id: string }} skin
+ */
+function commandFor(skin) {
+  const pkg = packageFlagAt >= 0 ? ` --package ${packageDir}` : ''
+  return `node ${relative(process.cwd(), toolPath)}${pkg} --skin ${skin.id}`
+}
+
+let fresh = true
+for (const skin of targets) {
+  if (!(await deriveOne(skin))) fresh = false
+}
+if (!fresh) process.exitCode = 1

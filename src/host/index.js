@@ -273,23 +273,23 @@ export function apply(ctx) {
   /*
    * First paint — see reason 4 in the file header, and `service.js` for the contract.
    *
-   * THE BUILT-IN'S ROWS GO IN HERE, and this is the half that makes the first frame show the skin a reader
-   * left on. This half used to push nothing, deliberately, while every project belonged to a package.
+   * EVERY BUILT-IN WITH A FIRST-PAINT SHEET PUSHES ITS ROWS HERE, and this is the half that makes the first
+   * frame show the skin a reader left on. It used to push one project's rows, named literally, because one
+   * skin had a first-paint sheet. A second and a third had none, and nothing in this file could tell: the
+   * rows it did push were correct, and the frames it silently did not serve looked like a caching problem.
+   *
+   * THE MAP IS THE LIST. `BOOT_CSS` is generated from the same table the sheets are derived from, so a skin
+   * with no sheet has no key and pushes nothing — no mirror to hold equal, no id written down twice.
    *
    * THE PUSH IS UNCONDITIONAL, which is not a shortcut: `bootRows` owns the judgement — it reads the
-   * settings document at emit time and returns nothing for a project that is off — and every rule in the
-   * payload is gated by the project's marker, so a reader who has Glass off receives an inert string rather
-   * than a branch this file would have to get right.
-   *
-   * `BUILT_IN_PROJECT_ID` IS A MIRROR, like `SUPPORTED_PLUGIN_API` and the channel list: the two halves are
-   * separate bundles and cannot import one another, so `src/client/skins/glass/manifest.js` is the authority
-   * and `scripts/check-builtin.test.mjs` holds this copy equal to it. Without that, an id change reaching one
-   * side only would leave the host half announcing a project the client half never registers — and the
-   * symptom would be a first frame that paints nothing, which looks like a caching problem.
+   * settings document at emit time and returns nothing for a project that is off — and every rule in a
+   * payload is gated by that project's marker, so a reader with a given skin off receives an inert string
+   * rather than a branch this file would have to get right.
    */
-  const BUILT_IN_PROJECT_ID = 'glass'
   ctx.on('webserver/index-inject', (table) => {
-    table.push(...ctx.uiProjectsHost.bootRows(BUILT_IN_PROJECT_ID, BOOT_CSS))
+    for (const [projectId, sheet] of Object.entries(BOOT_CSS)) {
+      table.push(...ctx.uiProjectsHost.bootRows(projectId, sheet))
+    }
   })
 }
 

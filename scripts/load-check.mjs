@@ -36,6 +36,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 
 import { checkUiProjectDeclaration } from '../src/host/conformance.js'
+import { SKINS } from './boot-css-rules.mjs'
 import { transform } from './bundle-client.mjs'
 import { createFakeDom, setSandbox } from './fake-dom.mjs'
 
@@ -246,17 +247,25 @@ if (forSkeleton.length === 1 && forSkeleton[0].kind === 'script') {
   fail(`expected 1 presence row for the package, saw ${forSkeleton.length} of ${presenceRows.length}`)
 }
 /*
- * TWO, AND THE SECOND ONE IS THE FRAMEWORK'S OWN (2026-10-06).
+ * ONE ROW PER SKIN WITH A FIRST PAINT, PLUS THE PACKAGE'S OWN.
  *
- * It was one, and this note used to say the framework contributes none -- true while every project
- * belonged to a package. The framework ships Glass now, and its own host half injects that project's
- * first-paint rows, so the honest count is the package's row plus the framework's. What the assertion
- * still holds is the part that mattered: ONE row per contributor, never two for the same project.
+ * This used to say TWO, and the count was written down: the package's row and the framework's built-in.
+ * That was true while the framework had one skin with a first-paint sheet. It has three now, and a
+ * literal 2 would have gone on passing while two of them painted the shell's background for a frame —
+ * which is exactly what happened, and what nothing here could see.
  *
- * Read together with `aloneTable` above -- a package with no framework emits nothing -- the pair now says
- * "one row per mounted side": the package's presence row, and the built-in's boot rows.
+ * So the expected set comes from the repository: every row in `scripts/boot-css-rules.mjs` is a skin
+ * whose first paint the host must inline, and the package contributes one presence row of its own.
+ * Distinctness is the invariant that keeps its meaning either way — one row per contributor, never two
+ * for the same project.
  */
-equal(presenceRows.length, 2, 'and each mounted side announces itself exactly once: the package, and the framework’s built-in')
+const pushed = presenceRows.map((row) => /\.push\("([a-z-]+)"\)/.exec(row.text ?? '')?.[1])
+equal(new Set(pushed).size, pushed.length, 'every presence row names a different project, never two for one')
+equal(
+  [...pushed].sort().join(','),
+  ['skeleton', ...SKINS.map((skin) => skin.id)].sort().join(','),
+  'and the rows are the package plus every skin with a first-paint sheet',
+)
 equal(forSkeleton[0]?.placement, 'body', 'the presence row is a body row, so it runs before any client bundle')
 equal(
   (forSkeleton[0]?.text ?? '').includes('__dshUiProjectRows'),

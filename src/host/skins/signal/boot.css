@@ -1,0 +1,238 @@
+/*
+ * The first paint of Signal, inlined into <head> before anything else runs.
+ *
+ * WHY THIS FILE EXISTS. The shell paints before the client bundle is loaded, so a skin that only arrives
+ * with that bundle is a skin the first frame does not have. This is the part of Signal a first paint can
+ * use, inlined by the host half through webserver/index-inject — see src/host/index.js.
+ *
+ * IT IS A DERIVED SUBSET, NOT A SECOND SOURCE. Every block below also appears, character for character, in
+ * the CSS the skin emits after the runtime scoper has run, and scripts/build.mjs fails the build if that
+ * stops being true. Regenerate it with node scripts/derive-boot-css.mjs --skin signal run in this package's
+ * root, after changing a body-level rule — never edit it by hand.
+ *
+ * WHY IT IS ALREADY SCOPED. Project stylesheets are authored plainly and scoped at runtime. This one is
+ * written the way the scoper would emit it (body[data-ui-project-signal="on"]), because the host has no scoper and
+ * because it is inlined unconditionally: every selector carries the marker, so with the skin off the whole
+ * sheet is inert and the host needs no branch.
+ *
+ * WHAT IS NOT HERE, ON PURPOSE. Anything that needs DOM: columns, floating surfaces, the composer. Those
+ * hang off markers the client runtime stamps once the application exists, so no first frame can have them.
+ * The colours and the page's own ground — what the eye reads as "this is Signal" — are already correct.
+ */
+
+body[data-ui-project-signal="on"]{
+  --sg-sheet: #eef2f8;
+  --sg-ink: #10305a;
+  --sg-ink-dim: #45688c;
+
+  --sg-line: rgb(31 111 235 / 38%);
+  --sg-line-strong: rgb(31 111 235 / 62%);
+  --sg-line-faint: rgb(31 111 235 / 20%);
+
+  --sg-radius: 0px;
+  --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 5px var(--sg-line-faint);
+
+  --sg-grid-minor: rgb(31 111 235 / 7%);
+  --sg-grid-major: rgb(31 111 235 / 18%);
+
+  --sg-accent: #1f6feb;
+
+  --sg-panel: rgb(255 255 255 / 96%);
+  --sg-panel-soft: rgb(255 255 255 / 55%);
+
+  --dsw-alias-bg-base: transparent;
+  --dsw-alias-bg-layer-1: transparent;
+  --dsw-alias-bg-layer-2: var(--sg-panel);
+  --dsw-alias-bg-layer-3: var(--sg-panel);
+  --dsw-alias-bg-overlay: var(--sg-panel);
+  --dsw-alias-bg-module-platform: var(--sg-panel-soft);
+  --dsw-alias-bg-multi-select: var(--sg-panel-soft);
+  --dsw-alias-bg-skeleton: rgb(31 111 235 / 7%);
+
+  --dsw-specific-sidebar-fill: rgb(255 255 255 / 55%);
+  --dsw-specific-sidebar-nav-item-hover: rgb(31 111 235 / 7%);
+  --dsw-specific-sidebar-nav-item-active: rgb(31 111 235 / 12%);
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(31 111 235 / 22%);
+  --dsw-specific-selector: rgb(31 111 235 / 8%);
+  --dsw-specific-tip: rgb(31 111 235 / 6%);
+  --dsw-specific-login-input: rgb(255 255 255 / 80%);
+
+  --dsw-alias-border-l1: rgb(31 111 235 / 40%);
+  --dsw-alias-border-l2: rgb(31 111 235 / 64%);
+  --dsw-alias-border-l3: rgb(31 111 235 / 46%);
+  --dsw-alias-border-l4: rgb(31 111 235 / 82%);
+  --dsw-alias-border-l2-darkmode-thin: rgb(31 111 235 / 46%);
+
+  --dsw-alias-brand-primary: var(--sg-accent);
+  --dsw-alias-label-primary: var(--sg-ink);
+  --dsw-alias-label-secondary: var(--sg-ink-dim);
+  --dsw-alias-label-tertiary: rgb(69 104 140 / 82%);
+  --dsw-alias-link: var(--sg-accent);
+
+  --dsw-alias-button-primary-hover: #14509f;
+  --dsw-alias-button-primary-dimmed: rgb(31 111 235 / 18%);
+  --dsw-alias-button-contrast-fill: var(--sg-ink);
+  --dsw-alias-button-elevated-fill: var(--sg-panel);
+  --dsw-alias-button-floating-fill: var(--sg-panel);
+  --dsw-alias-button-floating-hover: rgb(31 111 235 / 10%);
+  --dsw-alias-button-ghost-active-fill: rgb(31 111 235 / 12%);
+  --dsw-alias-button-ghost-active-border: var(--sg-line-strong);
+
+  --dsw-alias-button-tool-bar-fill: rgb(255 255 255 / 92%);
+  --dsw-alias-button-tool-bar-hover: #ffffff;
+
+  --dsw-alias-button-info-fill: var(--sg-accent);
+  --dsw-alias-button-info-hover: #14509f;
+  --dsw-alias-interactive-bg-hover: rgb(31 111 235 / 7%);
+  --dsw-alias-interactive-bg-active: rgb(31 111 235 / 13%);
+  --dsw-alias-interactive-bg-hover-solid: rgb(31 111 235 / 9%);
+  --dsw-alias-interactive-bg-hover-accent: rgb(31 111 235 / 16%);
+
+  --dsw-alias-markdown-code-block: rgb(31 111 235 / 7%);
+  --dsw-alias-markdown-code-block-banner: rgb(31 111 235 / 12%);
+  --dsw-alias-markdown-inline-code: rgb(31 111 235 / 10%);
+  --dsw-alias-markdown-code-segment-selected: rgb(31 111 235 / 16%);
+  --dsw-alias-markdown-code-segment-unselected: rgb(31 111 235 / 6%);
+  --dsw-alias-markdown-citation: rgb(31 111 235 / 9%);
+  --dsw-alias-markdown-tag: rgb(31 111 235 / 9%);
+  --dsw-alias-markdown-placeholder: rgb(31 111 235 / 5%);
+
+  --dsw-alias-tooltip-bg: rgb(16 48 90 / 97%);
+  --dsw-alias-toast-bg: rgb(16 48 90 / 97%);
+
+  --dsw-specific-bubble: rgb(31 111 235 / 7%);
+
+  --dsw-specific-input-major: var(--sg-panel);
+  --dsw-specific-menu: var(--sg-panel);
+
+  --dsw-alias-state-business-primary: var(--sg-accent);
+  --dsw-alias-state-business-secondary: var(--sg-accent);
+  --dsw-alias-state-business-tertiary: rgb(31 111 235 / 14%);
+  --dsw-alias-label-primary-bluish: var(--sg-accent);
+}
+
+body[data-ui-project-signal="on"][data-ds-dark-theme]{
+  --sg-sheet: #061426;
+  --sg-ink: #d9ecff;
+  --sg-ink-dim: #94b8d4;
+
+  --sg-line: rgb(53 208 255 / 34%);
+  --sg-line-strong: rgb(53 208 255 / 58%);
+  --sg-line-faint: rgb(53 208 255 / 18%);
+
+  --sg-grid-minor: rgb(53 208 255 / 6%);
+  --sg-grid-major: rgb(53 208 255 / 15%);
+
+  --sg-accent: #35d0ff;
+
+  --sg-panel: rgb(6 20 38 / 96%);
+  --sg-panel-soft: rgb(6 20 38 / 45%);
+
+  --dsw-alias-bg-skeleton: rgb(53 208 255 / 8%);
+
+  --dsw-specific-sidebar-fill: rgb(4 15 28 / 55%);
+  --dsw-specific-sidebar-nav-item-hover: rgb(53 208 255 / 8%);
+  --dsw-specific-sidebar-nav-item-active: rgb(53 208 255 / 14%);
+  --dsw-specific-sidebar-nav-item-active-accent: rgb(53 208 255 / 26%);
+  --dsw-specific-selector: rgb(53 208 255 / 10%);
+  --dsw-specific-tip: rgb(53 208 255 / 8%);
+  --dsw-specific-login-input: rgb(6 20 38 / 70%);
+
+  --dsw-alias-border-l1: rgb(53 208 255 / 38%);
+  --dsw-alias-border-l2: rgb(53 208 255 / 62%);
+  --dsw-alias-border-l3: rgb(53 208 255 / 44%);
+  --dsw-alias-border-l4: rgb(53 208 255 / 80%);
+  --dsw-alias-border-l2-darkmode-thin: rgb(53 208 255 / 44%);
+
+  --dsw-alias-label-tertiary: rgb(148 184 212 / 78%);
+
+  --dsw-alias-button-primary-hover: #5fdcff;
+  --dsw-alias-button-primary-dimmed: rgb(53 208 255 / 22%);
+  --dsw-alias-button-floating-hover: rgb(53 208 255 / 16%);
+  --dsw-alias-button-ghost-active-fill: rgb(53 208 255 / 16%);
+  --dsw-alias-button-tool-bar-fill: rgb(6 20 38 / 92%);
+  --dsw-alias-button-tool-bar-hover: rgb(6 20 38 / 100%);
+  --dsw-alias-button-info-hover: #5fdcff;
+  --dsw-alias-interactive-bg-hover: rgb(53 208 255 / 8%);
+  --dsw-alias-interactive-bg-active: rgb(53 208 255 / 16%);
+  --dsw-alias-interactive-bg-hover-solid: rgb(53 208 255 / 12%);
+  --dsw-alias-interactive-bg-hover-accent: rgb(53 208 255 / 20%);
+
+  --dsw-alias-markdown-code-block: rgb(53 208 255 / 8%);
+  --dsw-alias-markdown-code-block-banner: rgb(53 208 255 / 13%);
+  --dsw-alias-markdown-inline-code: rgb(53 208 255 / 12%);
+  --dsw-alias-markdown-code-segment-selected: rgb(53 208 255 / 18%);
+  --dsw-alias-markdown-code-segment-unselected: rgb(53 208 255 / 7%);
+  --dsw-alias-markdown-citation: rgb(53 208 255 / 10%);
+  --dsw-alias-markdown-tag: rgb(53 208 255 / 10%);
+  --dsw-alias-markdown-placeholder: rgb(53 208 255 / 6%);
+
+  --dsw-alias-tooltip-bg: rgb(4 15 28 / 97%);
+  --dsw-alias-toast-bg: rgb(4 15 28 / 97%);
+
+  --dsw-specific-bubble: rgb(53 208 255 / 9%);
+  --dsw-alias-state-business-tertiary: rgb(53 208 255 / 16%);
+}
+
+@media (prefers-contrast: more){
+  body[data-ui-project-signal="on"]{
+    --sg-line: rgb(31 111 235 / 70%);
+    --sg-line-strong: rgb(31 111 235 / 92%);
+    --sg-line-faint: rgb(31 111 235 / 38%);
+    --dsw-alias-border-l1: rgb(31 111 235 / 70%);
+    --dsw-alias-border-l2: rgb(31 111 235 / 92%);
+    --dsw-alias-border-l3: rgb(31 111 235 / 76%);
+    --dsw-alias-border-l4: rgb(31 111 235 / 100%);
+  }
+  body[data-ui-project-signal="on"][data-ds-dark-theme]{
+    --sg-line: rgb(53 208 255 / 66%);
+    --sg-line-strong: rgb(53 208 255 / 88%);
+    --sg-line-faint: rgb(53 208 255 / 34%);
+    --dsw-alias-border-l1: rgb(53 208 255 / 66%);
+    --dsw-alias-border-l2: rgb(53 208 255 / 88%);
+    --dsw-alias-border-l3: rgb(53 208 255 / 72%);
+    --dsw-alias-border-l4: rgb(53 208 255 / 100%);
+  }
+}
+
+body[data-ui-project-signal="on"]{
+  background-color: var(--sg-sheet);
+  background-image:
+  linear-gradient(var(--sg-grid-major) 1px, transparent 1px),
+  linear-gradient(90deg, var(--sg-grid-major) 1px, transparent 1px),
+  linear-gradient(var(--sg-grid-minor) 1px, transparent 1px),
+  linear-gradient(90deg, var(--sg-grid-minor) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+}
+
+body[data-ui-project-signal="on"][data-ui-perf='medium']{
+  --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 4px var(--sg-line-faint);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+body[data-ui-project-signal="on"][data-ui-perf='low']{
+  --sg-frame: 0 0 0 1px var(--sg-line-strong);
+  background-image:
+  linear-gradient(var(--sg-grid-major) 1px, transparent 1px),
+  linear-gradient(90deg, var(--sg-grid-major) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px;
+}
+
+@media (max-width: 768px){
+  body[data-ui-project-signal="on"]{
+    --sg-frame: 0 0 0 1px var(--sg-line-strong), 0 0 0 3px var(--sg-line-faint);
+    background-size: 48px 48px, 48px 48px, 16px 16px, 16px 16px;
+  }
+}
+
+@media (forced-colors: active){
+  body[data-ui-project-signal="on"]{
+    --sg-frame: 0 0 0 1px transparent;
+  }
+}
+
+@media (prefers-contrast: more){
+  body[data-ui-project-signal="on"]{
+    --sg-frame: 0 0 0 1px var(--sg-line-strong);
+  }
+}
