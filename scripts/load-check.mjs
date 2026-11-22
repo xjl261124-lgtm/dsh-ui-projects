@@ -161,9 +161,26 @@ process.stdout.write(`== load check: cordis ${cordisPkg.version} at ${cordisPath
  * about a framework nobody runs.
  */
 const dshManifest = join(cordisPath, '..', 'dsh', 'package.json')
+/*
+ * THE PIN IS USUALLY A RANGE, and comparing it as a string is why this check could only pass when a
+ * deployment happened to pin an exact version. The deployment that did (4.0.2 exact) is gone from the
+ * cache; the three that remain pin `~4.0.4` and `~4.1.0`, so every one of them "failed" against the
+ * Cordis it actually resolves. The check is right to insist that the Cordis under test is the one dsh
+ * loads; it was the comparison that was wrong, not the intent.
+ *
+ * `~` means same major and minor, `^` means same major; an operator-free pin is exact.
+ */
+function satisfies(version, range) {
+  const bare = String(range).trim()
+  if (!bare.startsWith('~') && !bare.startsWith('^')) return version === bare
+  const wanted = bare.slice(1).split('.').map(Number)
+  const got = version.split('.').map(Number)
+  if (got[0] !== wanted[0]) return false
+  return bare.startsWith('~') ? got[1] === wanted[1] : got[1] >= wanted[1]
+}
 if (existsSync(dshManifest)) {
   const pinned = JSON.parse(readFileSync(dshManifest, 'utf8')).dependencies?.['@deepseek-ai/cordis']
-  if (pinned !== undefined && pinned !== cordisPkg.version) {
+  if (pinned !== undefined && !satisfies(cordisPkg.version, pinned)) {
     process.stdout.write(
       `  FAIL the discovered Cordis (${cordisPkg.version}) is not the one dsh pins (${pinned}).\n` +
         "       Pass --cordis <the deployment's @deepseek-ai/cordis>: a different version makes the\n" +

@@ -112,6 +112,13 @@ const MODULE_ORDER = [
   'skins/signal/signal.css',
   'skins/signal/skin.js',
   'skins/signal/manifest.js',
+  /*
+   * THE THIRD BUILT-IN SKIN, same rule again: no overlay row, both stylesheets required by `skin.js`.
+   */
+  'skins/strata/tokens.css',
+  'skins/strata/strata.css',
+  'skins/strata/skin.js',
+  'skins/strata/manifest.js',
   'skins/index.js',
   'index.js',
 ]

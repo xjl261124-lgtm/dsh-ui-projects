@@ -1153,22 +1153,44 @@ await test('the test skin registers through the service, the way an external pac
   equal(project.source.version, '1.0.0', 'and that package’s version')
   equal(harness.registry.isEnabled('test-skin'), false, 'registered is not enabled')
   /*
-   * AND THE FRAMEWORK'S OWN PROJECT IS THE ONLY OTHER ONE. This used to read "the fixture is the only
-   * project in the registry: this package registers none of its own", which was true while the skin lived
-   * in a package. It ships Glass now, so the honest form is the exact pair -- the fixture this harness
-   * mounts, and the built-in. Naming the built-in is not the brittleness the old note warned about: that
-   * warning was about depending on "whichever package happens to be installed beside it", while this is
-   * this package's own project, whose id the repository controls.
+   * AND THE REST OF THE REGISTRY IS EXACTLY THE BUILT-INS THIS PACKAGE SHIPS. This used to name them:
+   * first as "the fixture is the only project", then as the literal pair `glass,test-skin`. The literal
+   * list is what broke when the third skin arrived — the suite knew the number, the repository did not,
+   * and the failure pointed at the new skin instead of at the assertion that had gone stale.
    *
-   * The second assertion is what would catch a built-in that arrived ENABLED. A framework that turned its
-   * own skin on for every reader would be a different product, and one assertion is cheap insurance.
+   * So the expectation is read from `src/client/skins/` — one directory per built-in, whose `id` is the
+   * id the client half registers — and the fixture is the only name written here. That split is the
+   * honest one: the fixture belongs to this harness, the built-ins belong to the repository, and neither
+   * list has to be retyped when a fourth skin shows up.
+   *
+   * The loop is what would catch a built-in that arrived ENABLED. A framework that turned its own skin on
+   * for every reader would be a different product, and one assertion per skin is cheap insurance.
    */
+  const skinDirs = (await readdir(join(packageRoot, 'src/client/skins'), { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+  const builtInIds = []
+  for (const name of skinDirs) {
+    /*
+     * A manifest is plain CJS with no requires, so a two-argument function is a faithful enough loader —
+     * and it has to be one: this package is `"type": "module"`, so `require()` of a `.js` file would be
+     * treated as ESM and fail on `module` before the first field was read.
+     */
+    const source = await readFile(join(packageRoot, 'src/client/skins', name, 'manifest.js'), 'utf8')
+    const module = { exports: {} }
+    vm.runInNewContext(`(function (module, exports) {\n${source}\n})(module, module.exports)`, { module })
+    equal(module.exports.id, name, `${name}/manifest.js declares the id its directory is named after`)
+    builtInIds.push(module.exports.id)
+  }
   equal(
     harness.registry.ids().sort().join(','),
-    'glass,test-skin',
-    'the registry holds the fixture and the framework’s own built-in, and nothing else',
+    [...builtInIds, 'test-skin'].sort().join(','),
+    'the registry holds the fixture and exactly the built-ins this package ships, and nothing else',
   )
-  equal(harness.registry.isEnabled('glass'), false, 'the built-in arrives off; only the reader turns it on')
+  for (const id of builtInIds) {
+    equal(harness.registry.isEnabled(id), false, `${id} arrives off; only the reader turns it on`)
+  }
 
   // The fiber is real: unloading the package withdraws the project, and nothing else. Withdrawal is
   // asynchronous — it retires the project (releasing its stylesheets, its marker and the persisted

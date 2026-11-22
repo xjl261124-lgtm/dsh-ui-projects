@@ -1,0 +1,125 @@
+/*
+ * Strata - the opaque layer structure.
+ *
+ * Appearance only. The sheet changes colour, background, borders, radius, shadow and filter, and
+ * nothing about geometry or stacking. Columns are painted as the lower stone layer, floating
+ * surfaces as cut sheets, and the composer as the brightest sheet a reader works on.
+ */
+
+/* The marked layout columns are the first tonal step above the page ground. */
+body :is([data-ui-skin-column]) {
+  background-color: var(--st-column);
+  background-image: linear-gradient(180deg, var(--st-layer-1) 0, transparent 84px);
+  box-shadow: var(--st-shadow-inset);
+}
+
+body :is([data-ui-skin-column]):has(+ [data-ui-skin-column]) {
+  box-shadow: inset -1px 0 0 var(--st-seam), var(--st-shadow-inset);
+}
+
+/* Floating surfaces are opaque sheets with a single crisp edge and a short contact shadow. */
+body :where([role='dialog'], [role='menu'], [role='listbox']) {
+  background-color: var(--st-overlay);
+  background-image: linear-gradient(180deg, var(--st-edge-soft) 0, transparent 34px);
+  border: 1px solid var(--st-edge-strong);
+  border-radius: var(--st-radius-floating);
+  box-shadow: var(--st-shadow-overlay);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body :where([role='tooltip']) {
+  background-color: var(--st-tooltip);
+  border: 1px solid var(--st-edge-strong);
+  border-radius: 8px;
+  box-shadow: var(--st-shadow-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body :where([role='dialog'])::backdrop {
+  background-color: var(--st-scrim);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* The composer is the top sheet: the one surface a reader types into, so it gets the cleanest fill. */
+body :is([data-composer-card]) {
+  background-color: var(--st-input);
+  background-image: linear-gradient(180deg, var(--st-edge-soft) 0, transparent 30px);
+  border: 1px solid var(--st-edge-strong);
+  border-radius: var(--st-radius-card);
+  box-shadow: var(--st-shadow-card), var(--st-shadow-inset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body :is([data-composer-card]):focus-within {
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 1px var(--st-accent), var(--st-shadow-card);
+}
+
+/* A reader's own message is a lower sheet, tinted by the material rather than outlined loudly. */
+body :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering']) [class*='_bubble'] {
+  background-color: var(--st-bubble);
+  border: 1px solid var(--st-edge);
+  border-radius: var(--st-radius-bubble);
+  box-shadow: var(--st-shadow-inset);
+}
+
+/* Medium softens the light without changing the layer order. */
+body[data-ui-perf='medium'] {
+  --st-shadow-overlay: 0 0 0 1px var(--st-edge), 0 12px 32px -18px var(--st-shadow-strong);
+  --st-shadow-card: 0 0 0 1px var(--st-edge), 0 5px 16px -12px var(--st-shadow);
+}
+
+/*
+ * Low is a deliberate flat treatment: no soft shadows, no layered surface paint, no filters. The
+ * columns, bright composer and darker floating sheets still separate the levels by colour.
+ */
+body[data-ui-perf='low'] :where(
+  [role='dialog'],
+  [role='menu'],
+  [role='listbox'],
+  [role='tooltip'],
+  [data-composer-card]
+) {
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --st-radius-floating: 10px;
+    --st-radius-card: 12px;
+    --st-radius-bubble: 10px;
+    --st-shadow-overlay: 0 0 0 1px var(--st-edge), 0 12px 30px -20px var(--st-shadow-strong);
+  }
+
+  body :where([role='dialog'], [role='menu'], [role='listbox']) {
+    background-image: linear-gradient(180deg, var(--st-edge-soft) 0, transparent 24px);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --st-edge: rgb(38 54 43 / 34%);
+    --st-edge-strong: rgb(38 54 43 / 52%);
+    --st-ink-muted: #3e4b41;
+    --st-ink-faint: #56635a;
+  }
+
+  body[data-ds-dark-theme] {
+    --st-edge: rgb(226 239 228 / 28%);
+    --st-edge-strong: rgb(226 239 228 / 48%);
+    --st-ink-muted: #c5cec6;
+    --st-ink-faint: #a5b0a7;
+  }
+
+  body :where([role='dialog'], [role='menu'], [role='listbox'], [role='tooltip'], [data-composer-card]) {
+    background-image: none;
+  }
+}

@@ -31,6 +31,9 @@ const { installOverlay, removeOverlay } = require('./glass/overlay.js')
 const signalManifest = require('./signal/manifest.js')
 const { createSignal } = require('./signal/skin.js')
 
+const strataManifest = require('./strata/manifest.js')
+const { createStrata } = require('./strata/skin.js')
+
 module.exports = {
   BUILT_IN_PROJECTS: [
     { manifest: glassManifest, create: createLiquidGlass, installOverlay, removeOverlay },
@@ -41,5 +44,6 @@ module.exports = {
      * tell the two apart at a glance.
      */
     { manifest: signalManifest, create: createSignal },
+    { manifest: strataManifest, create: createStrata },
   ],
 }
